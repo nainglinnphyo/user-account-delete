@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+     <meta charset="UTF-8">
+     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+     <title>PlayStore Policy - Phone Authentication</title>
+     <style>
+          * {
+               margin: 0;
+               padding: 0;
+               box-sizing: border-box;
+          }
+
+          body {
+               font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+               background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+               min-height: 100vh;
+               display: flex;
+               align-items: center;
+               justify-content: center;
+               padding: 16px;
+          }
+
+          .container {
+               width: 100%;
+               max-width: 400px;
+               background: white;
+               border-radius: 12px;
+               box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+               overflow: hidden;
+          }
+
+          .header {
+               background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+               color: white;
+               padding: 24px;
+               text-align: center;
+          }
+
+          .header h1 {
+               font-size: 24px;
+               font-weight: 600;
+               margin-bottom: 4px;
+          }
+
+          .header p {
+               font-size: 14px;
+               opacity: 0.9;
+          }
+
+          .content {
+               padding: 32px 24px;
+          }
+
+          /* Phone Login Form */
+          .phone-login-form {
+               display: none;
+          }
+
+          .phone-login-form.active {
+               display: block;
+          }
+
+          .form-group {
+               margin-bottom: 20px;
+          }
+
+          label {
+               display: block;
+               font-size: 14px;
+               font-weight: 500;
+               color: #333;
+               margin-bottom: 8px;
+          }
+
+          .input-wrapper {
+               display: flex;
+               gap: 8px;
+               align-items: center;
+          }
+
+          input[type="text"],
+          input[type="tel"],
+          input[type="password"] {
+               flex: 1;
+               padding: 12px 16px;
+               border: 1px solid #ddd;
+               border-radius: 8px;
+               font-size: 16px;
+               transition: border-color 0.3s;
+          }
+
+          input[type="text"]:focus,
+          input[type="tel"]:focus,
+          input[type="password"]:focus {
+               outline: none;
+               border-color: #667eea;
+               box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+          }
+
+          .country-code {
+               padding: 12px 12px;
+               background: #f5f5f5;
+               border: 1px solid #ddd;
+               border-radius: 8px;
+               font-weight: 600;
+               color: #333;
+               min-width: 60px;
+               text-align: center;
+          }
+
+          button {
+               width: 100%;
+               padding: 12px 24px;
+               background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+               color: white;
+               border: none;
+               border-radius: 8px;
+               font-size: 16px;
+               font-weight: 600;
+               cursor: pointer;
+               transition: transform 0.2s, box-shadow 0.2s;
+               margin-top: 8px;
+          }
+
+          button:hover {
+               transform: translateY(-2px);
+               box-shadow: 0 6px 20px rgba(102, 126, 234, 0.3);
+          }
+
+          button:active {
+               transform: translateY(0);
+          }
+
+          button:disabled {
+               opacity: 0.6;
+               cursor: not-allowed;
+               transform: none;
+          }
+
+          .secondary-btn {
+               background: #f5f5f5;
+               color: #667eea;
+               border: 1px solid #ddd;
+               margin-top: 12px;
+          }
+
+          .secondary-btn:hover {
+               background: #efefef;
+          }
+
+          /* OTP Verification */
+          .otp-verification {
+               display: none;
+               text-align: center;
+          }
+
+          .otp-verification.active {
+               display: block;
+          }
+
+          .otp-info {
+               font-size: 14px;
+               color: #666;
+               margin-bottom: 24px;
+          }
+
+          .otp-inputs {
+               display: flex;
+               gap: 8px;
+               justify-content: center;
+               margin-bottom: 24px;
+          }
+
+          .otp-input {
+               width: 48px;
+               height: 48px;
+               font-size: 20px;
+               text-align: center;
+               border: 2px solid #ddd;
+               border-radius: 8px;
+               font-weight: 600;
+               transition: border-color 0.3s;
+          }
+
+          .otp-input:focus {
+               outline: none;
+               border-color: #667eea;
+          }
+
+          .otp-input.filled {
+               border-color: #667eea;
+               background: #f0f4ff;
+          }
+
+          .timer {
+               font-size: 14px;
+               color: #666;
+               margin-bottom: 16px;
+          }
+
+          .timer.expired {
+               color: #e74c3c;
+          }
+
+          .resend-link {
+               color: #667eea;
+               text-decoration: none;
+               cursor: pointer;
+               font-weight: 600;
+               font-size: 14px;
+          }
+
+          .resend-link:hover {
+               text-decoration: underline;
+          }
+
+          /* User Profile */
+          .user-profile {
+               display: none;
+          }
+
+          .user-profile.active {
+               display: block;
+          }
+
+          .profile-card {
+               background: #f8f9fb;
+               border-radius: 12px;
+               padding: 20px;
+               margin-bottom: 24px;
+               text-align: center;
+          }
+
+          .avatar {
+               width: 80px;
+               height: 80px;
+               border-radius: 50%;
+               background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+               color: white;
+               font-size: 32px;
+               font-weight: 600;
+               display: flex;
+               align-items: center;
+               justify-content: center;
+               margin: 0 auto 16px;
+          }
+
+          .profile-name {
+               font-size: 20px;
+               font-weight: 600;
+               color: #333;
+               margin-bottom: 4px;
+          }
+
+          .profile-info {
+               font-size: 14px;
+               color: #666;
+               margin-bottom: 12px;
+          }
+
+          .profile-details {
+               display: grid;
+               grid-template-columns: 1fr 1fr;
+               gap: 12px;
+               margin-top: 16px;
+          }
+
+          .detail-item {
+               background: white;
+               padding: 12px;
+               border-radius: 8px;
+               font-size: 13px;
+          }
+
+          .detail-label {
+               color: #999;
+               margin-bottom: 4px;
+               font-weight: 500;
+          }
+
+          .detail-value {
+               color: #333;
+               font-weight: 600;
+          }
+
+          .action-buttons {
+               display: flex;
+               flex-direction: column;
+               gap: 12px;
+               margin-top: 24px;
+          }
+
+          .danger-btn {
+               background: #e74c3c;
+               color: white;
+          }
+
+          .danger-btn:hover {
+               box-shadow: 0 6px 20px rgba(231, 76, 60, 0.3);
+          }
+
+          /* Loading State */
+          .loading {
+               display: inline-block;
+               width: 20px;
+               height: 20px;
+               border: 3px solid rgba(255, 255, 255, 0.3);
+               border-radius: 50%;
+               border-top-color: white;
+               animation: spin 1s ease-in-out infinite;
+          }
+
+          @keyframes spin {
+               to {
+                    transform: rotate(360deg);
+               }
+          }
+
+          /* Alert Messages */
+          .alert {
+               padding: 12px 16px;
+               border-radius: 8px;
+               margin-bottom: 16px;
+               font-size: 14px;
+               display: none;
+          }
+
+          .alert.show {
+               display: block;
+          }
+
+          .alert-error {
+               background: #fee;
+               color: #c33;
+               border: 1px solid #fcc;
+          }
+
+          .alert-success {
+               background: #efe;
+               color: #3c3;
+               border: 1px solid #cfc;
+          }
+
+          /* Modal for Delete Confirmation */
+          .modal {
+               display: none;
+               position: fixed;
+               top: 0;
+               left: 0;
+               right: 0;
+               bottom: 0;
+               background: rgba(0, 0, 0, 0.5);
+               z-index: 1000;
+               align-items: center;
+               justify-content: center;
+               padding: 16px;
+          }
+
+          .modal.show {
+               display: flex;
+          }
+
+          .modal-content {
+               background: white;
+               border-radius: 12px;
+               padding: 24px;
+               max-width: 300px;
+               text-align: center;
+          }
+
+          .modal-title {
+               font-size: 18px;
+               font-weight: 600;
+               color: #333;
+               margin-bottom: 12px;
+          }
+
+          .modal-message {
+               font-size: 14px;
+               color: #666;
+               margin-bottom: 24px;
+          }
+
+          .modal-buttons {
+               display: flex;
+               gap: 12px;
+          }
+
+          .modal-buttons button {
+               flex: 1;
+               margin-top: 0;
+          }
+
+          @media (max-width: 480px) {
+               .container {
+                    border-radius: 0;
+               }
+
+               .content {
+                    padding: 24px 16px;
+               }
+
+               .otp-inputs {
+                    gap: 6px;
+               }
+
+               .otp-input {
+                    width: 40px;
+                    height: 40px;
+                    font-size: 18px;
+               }
+          }
+     </style>
+</head>
+
+<body>
+     <div class="container">
+          <div class="header">
+               <h1>FARY user account delete</h1>
+               <p>Secure Phone Authentication</p>
+          </div>
+
+          <div class="content">
+               <div id="alert" class="alert"></div>
+
+               <!-- Phone Login Form -->
+               <div class="phone-login-form active">
+                    <div class="form-group">
+                         <label>Enter Your Phone Number</label>
+                         <div class="input-wrapper">
+                              <span class="country-code">+95</span>
+                              <input type="tel" id="phoneInput" placeholder="10-digit number" maxlength="10"
+                                   pattern="[0-9]*">
+                         </div>
+                    </div>
+                    <button id="requestOtpBtn" onclick="requestOTP()">
+                         Request OTP
+                    </button>
+                    <p style="text-align: center; margin-top: 16px; font-size: 12px; color: #999;">
+                         We'll send a 6-digit code to your phone
+                    </p>
+               </div>
+
+               <!-- OTP Verification -->
+               <div class="otp-verification">
+                    <p class="otp-info">
+                         Enter the 6-digit code sent to <strong id="displayPhone"></strong>
+                    </p>
+                    <div class="otp-inputs" id="otpInputsContainer"></div>
+                    <div class="timer" id="timer"></div>
+                    <button id="verifyOtpBtn" onclick="verifyOTP()">Verify OTP</button>
+                    <p style="margin-top: 16px; font-size: 14px; color: #666;">
+                         Didn't receive code?
+                         <a href="#" class="resend-link" onclick="requestOTP(event)">Resend</a> or
+                         <a href="#" class="resend-link" onclick="goBack(event)">Change Number</a>
+                    </p>
+               </div>
+
+               <!-- User Profile -->
+               <div class="user-profile">
+                    <div class="profile-card">
+                         <div class="avatar" id="userAvatar">U</div>
+                         <div class="profile-name" id="userName">User Name</div>
+                         <div class="profile-info" id="userPhone">+95 XXXXXXXXXX</div>
+                         <div class="profile-details">
+                              <div class="detail-item">
+                                   <div class="detail-label">User ID</div>
+                                   <div class="detail-value" id="userId">--</div>
+                              </div>
+                              <div class="detail-item">
+                                   <div class="detail-label">Status</div>
+                                   <div class="detail-value">Active</div>
+                              </div>
+                         </div>
+                    </div>
+
+                    <div class="action-buttons">
+                         <button class="secondary-btn" onclick="logout()">
+                              Sign Out
+                         </button>
+                         <button class="danger-btn" onclick="openDeleteModal()">
+                              Delete Account
+                         </button>
+                    </div>
+               </div>
+          </div>
+     </div>
+
+     <!-- Delete Confirmation Modal -->
+     <div class="modal" id="deleteModal">
+          <div class="modal-content">
+               <div class="modal-title">Delete Account?</div>
+               <div class="modal-message">
+                    This action cannot be undone. All your data will be permanently deleted.
+               </div>
+               <div class="modal-buttons">
+                    <button class="secondary-btn" onclick="closeDeleteModal()">Cancel</button>
+                    <button class="danger-btn" onclick="deleteAccount()">Delete</button>
+               </div>
+          </div>
+     </div>
+
+     <script>
+          const API_BASE_URL = 'https://api.farytaxi.com/api/auth/user'; // Updated to your actual API endpoint
+          let phoneNumber = '';
+          let otpTimer = 0;
+          let authToken = '';
+
+          // Initialize OTP Inputs
+          function initializeOTPInputs() {
+               const container = document.getElementById('otpInputsContainer');
+               container.innerHTML = '';
+               for (let i = 0; i < 6; i++) {
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.maxLength = '1';
+                    input.pattern = '[0-9]';
+                    input.className = 'otp-input';
+                    input.dataset.index = i;
+                    input.addEventListener('input', handleOTPInput);
+                    input.addEventListener('keydown', handleOTPKeydown);
+                    container.appendChild(input);
+               }
+          }
+
+          function handleOTPInput(e) {
+               const input = e.target;
+               if (input.value) {
+                    input.value = input.value.replace(/[^0-9]/g, '');
+                    input.classList.add('filled');
+                    const nextInput = input.nextElementSibling;
+                    if (nextInput) nextInput.focus();
+               }
+          }
+
+          function handleOTPKeydown(e) {
+               if (e.key === 'Backspace' && !e.target.value) {
+                    const prevInput = e.target.previousElementSibling;
+                    if (prevInput) prevInput.focus();
+               }
+          }
+
+          function getOTPValue() {
+               const inputs = document.querySelectorAll('.otp-input');
+               return Array.from(inputs).map(input => input.value).join('');
+          }
+
+          // Request OTP
+          async function requestOTP(e) {
+               if (e && e.preventDefault) e.preventDefault();
+
+               const phoneInput = document.getElementById('phoneInput');
+               const phone = phoneInput.value.trim();
+
+               if (!phone || phone.length !== 10) {
+                    showAlert('Please enter a valid 10-digit phone number', 'error');
+                    return;
+               }
+
+               phoneNumber = '+95' + phone; // Changed country code to +95 for Myanmar
+               const btn = document.getElementById('requestOtpBtn');
+               btn.disabled = true;
+               btn.innerHTML = '<span class="loading"></span> Sending...';
+
+               try {
+                    const response = await fetch(`${API_BASE_URL}/login-request-otp`, {
+                         method: 'POST',
+                         headers: { 'Content-Type': 'application/json', 'x-api-key': "121212" },
+                         body: JSON.stringify({ phone: phoneNumber }) // Send only the number without +95
+                    });
+
+                    const data = await response.json();
+                    console.log('[v0] OTP request response:', data);
+
+                    if (data.meta.success) {
+                         showAlert('OTP sent successfully to your phone', 'success');
+                         document.getElementById('displayPhone').textContent = phoneNumber;
+                         showSection('otp-verification');
+                         initializeOTPInputs();
+                         startOTPTimer();
+                         document.querySelector('.otp-input').focus();
+                    } else {
+                         showAlert(data.meta.message || 'Failed to send OTP', 'error');
+                    }
+               } catch (error) {
+                    showAlert('Failed to send OTP. Please check your connection.', 'error');
+                    console.error('[v0] OTP request error:', error);
+               } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = 'Request OTP';
+               }
+          }
+
+          // Verify OTP
+          async function verifyOTP() {
+               const otp = getOTPValue();
+
+               if (otp.length !== 6) {
+                    showAlert('Please enter a valid 6-digit OTP', 'error');
+                    return;
+               }
+
+               const btn = document.getElementById('verifyOtpBtn');
+               btn.disabled = true;
+               btn.innerHTML = '<span class="loading"></span> Verifying...';
+
+               try {
+                    const response = await fetch(`${API_BASE_URL}/login`, {
+                         method: 'POST',
+                         headers: { 'Content-Type': 'application/json', 'x-api-key': "121212" },
+                         body: JSON.stringify({
+                              phone: phoneNumber,
+                              code: otp
+                         })
+                    });
+
+                    const data = await response.json();
+                    console.log('[v0] OTP verification response:', data);
+
+                    if (data.meta.success && data.body) {
+                         authToken = data.body.access_token; // Extract token from response body
+                         localStorage.setItem('authToken', authToken);
+                         localStorage.setItem('phone', phoneNumber);
+
+                         showAlert('OTP verified! Loading profile...', 'success');
+
+                         setTimeout(() => {
+                              fetchUserProfile();
+                         }, 500);
+                    } else {
+                         showAlert(data.meta.message || 'Invalid OTP', 'error');
+                    }
+               } catch (error) {
+                    showAlert('Verification failed. Please try again.', 'error');
+                    console.error('[v0] OTP verification error:', error);
+               } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = 'Verify OTP';
+               }
+          }
+
+          // Fetch User Profile
+          async function fetchUserProfile() {
+               try {
+                    const response = await fetch(`${API_BASE_URL}/profile`, {
+                         method: 'GET',
+                         headers: {
+                              'Authorization': `Bearer ${authToken}`,
+                              'Content-Type': 'application/json',
+                              'x-api-key': "121212"
+                         }
+                    });
+
+                    const data = await response.json();
+                    console.log('[v0] Profile response:', data);
+
+                    if (data.meta.success && data.body) {
+                         const username = data.body.userProfile?.username || 'User';
+                         const phone = data.body.phone || phoneNumber;
+
+                         document.getElementById('userName').textContent = username;
+                         document.getElementById('userPhone').textContent = phone;
+                         document.getElementById('userId').textContent = data.body.id || 'N/A';
+                         document.getElementById('userAvatar').textContent = username.charAt(0).toUpperCase();
+
+                         showSection('user-profile');
+                         showAlert('Profile loaded successfully!', 'success');
+                    } else {
+                         showAlert(data.meta.message || 'Failed to load profile', 'error');
+                    }
+               } catch (error) {
+                    showAlert('Failed to load profile. Please try again.', 'error');
+                    console.error('[v0] Profile fetch error:', error);
+               }
+          }
+
+          // Delete Account
+          async function deleteAccount() {
+               const btn = document.querySelector('.modal-buttons .danger-btn');
+               btn.disabled = true;
+               btn.innerHTML = '<span class="loading"></span> Deleting...';
+
+               try {
+                    const response = await fetch(`${API_BASE_URL}/account-delete`, {
+                         method: 'POST',
+                         headers: {
+                              'Authorization': `Bearer ${authToken}`,
+                              'Content-Type': 'application/json'
+                         }
+                    });
+
+                    const data = await response.json();
+                    console.log('[v0] Account deletion response:', data);
+
+                    if (data.meta.success) {
+                         localStorage.removeItem('authToken');
+                         localStorage.removeItem('phone');
+
+                         closeDeleteModal();
+                         showAlert('Account deleted successfully', 'success');
+
+                         setTimeout(() => {
+                              resetApp();
+                         }, 1000);
+                    } else {
+                         showAlert(data.meta.message || 'Failed to delete account', 'error');
+                    }
+               } catch (error) {
+                    showAlert('Failed to delete account. Please try again.', 'error');
+                    console.error('[v0] Account deletion error:', error);
+               } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = 'Delete';
+               }
+          }
+
+          // Logout
+          function logout() {
+               localStorage.removeItem('authToken');
+               localStorage.removeItem('phone');
+               showAlert('Logged out successfully', 'success');
+               resetApp();
+          }
+
+          // Utility Functions
+          function showSection(section) {
+               document.querySelectorAll('.phone-login-form, .otp-verification, .user-profile').forEach(el => {
+                    el.classList.remove('active');
+               });
+               document.querySelector('.' + section).classList.add('active');
+          }
+
+          function showAlert(message, type = 'error') {
+               const alert = document.getElementById('alert');
+               alert.textContent = message;
+               alert.className = `alert show alert-${type}`;
+               setTimeout(() => alert.classList.remove('show'), 5000);
+          }
+
+          function goBack(e) {
+               e.preventDefault();
+               showSection('phone-login-form');
+               document.getElementById('phoneInput').focus();
+          }
+
+          function openDeleteModal() {
+               document.getElementById('deleteModal').classList.add('show');
+          }
+
+          function closeDeleteModal() {
+               document.getElementById('deleteModal').classList.remove('show');
+          }
+
+          function resetApp() {
+               document.getElementById('phoneInput').value = '';
+               document.querySelectorAll('.otp-input').forEach(input => input.value = '');
+               showSection('phone-login-form');
+               document.getElementById('alert').classList.remove('show');
+               authToken = '';
+               clearInterval(otpTimer);
+          }
+
+          function startOTPTimer() {
+               let timeLeft = 120;
+               const timerEl = document.getElementById('timer');
+
+               const timer = setInterval(() => {
+                    timeLeft--;
+                    const minutes = Math.floor(timeLeft / 60);
+                    const seconds = timeLeft % 60;
+                    timerEl.textContent = `OTP expires in ${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+                    if (timeLeft <= 0) {
+                         clearInterval(timer);
+                         timerEl.textContent = 'OTP Expired';
+                         timerEl.classList.add('expired');
+                         document.getElementById('verifyOtpBtn').disabled = true;
+                    }
+               }, 1000);
+
+               otpTimer = timer;
+          }
+
+          // Check for existing session on page load
+          window.addEventListener('load', () => {
+               const token = localStorage.getItem('authToken');
+               if (token) {
+                    authToken = token;
+                    phoneNumber = localStorage.getItem('phone');
+                    fetchUserProfile();
+               }
+          });
+
+          // Close modal on outside click
+          document.getElementById('deleteModal').addEventListener('click', (e) => {
+               if (e.target.id === 'deleteModal') closeDeleteModal();
+          });
+     </script>
+</body>
+
+</html>
